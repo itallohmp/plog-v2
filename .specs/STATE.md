@@ -28,4 +28,5 @@ Memória do projeto para desenvolvimento spec-driven. Duas seções:
 **Concluído também:** T1 (952ff7a): SQLAlchemy 2 + psycopg 3 e as 8 variáveis novas; suíte 154 passam + 7 falhas antigas.
 **Concluído também:** T2 (3a5bb2f): engine, `alembic_sessoes`, migração `0001_base_sessoes`, fixture `banco_sessoes`; suíte 162 passam + 7 falhas antigas. **Fase 1 fechada.**
 **Próximo passo:** Fase 2 (T3, T5, T6, depois T4), só testes sem banco. Testes `postgres`: contêiner `plog-sessoes-teste` (127.0.0.1:55432, `postgres:16-alpine`), `PLOG_TEST_SESSOES_DATABASE_URL=postgresql+psycopg://plog:plog-teste@127.0.0.1:55432/plog_sessoes_teste`.
+**Ramo no GitHub:** `feat/base-sessoes`, sem PR. Detalhes operacionais que não vão para o repositório público ficam numa nota local, fora do Git.
 **Blockers / dívidas conhecidas:** `tests/test_api.py` com 7 falhas 401; divergência de URL `db.py` × `alembic.ini`; PostgreSQL ainda não instalado no servidor.
