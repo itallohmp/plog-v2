@@ -12,11 +12,18 @@ sobreviver ao rollback do arquivo que falhou.
 
 from collections import defaultdict
 from contextlib import contextmanager
-from datetime import datetime
-from typing import Dict, Iterable, Iterator, List, Optional
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple
 
+import psycopg
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.exc import DBAPIError, OperationalError
+
+from app.core import config
+from app.parsers.nat_session import formatar_duracao
+from app.schemas.flow import FlowResumo
 
 from app.coletor.fonte import ArquivoNfcapd
 from app.coletor.pareamento import ChaveSessao, Plano, SessaoAberta, SessaoParcial
@@ -57,9 +64,184 @@ def _chave_da_linha(linha) -> ChaveSessao:
     return (roteador, str(linha.origem), str(linha.ip_nat), linha.bloco_inicio, linha.bloco_tamanho)
 
 
+class BaseIndisponivelError(RuntimeError):
+    """O PostgreSQL das sessoes nao respondeu (a API devolve 503)."""
+
+
+class ConsultaGrandeError(RuntimeError):
+    """A consulta passou de PLOG_BUSCA_TIMEOUT_S (a API devolve 504)."""
+
+
+@dataclass(frozen=True)
+class Cobertura:
+    """Periodo que a base cobre: do carimbo mais antigo ao fim do mais recente."""
+
+    inicio: datetime
+    fim: datetime  # base_atualizada_ate = ultimo carimbo + intervalo do nfcapd
+
+
+@dataclass
+class FiltroBase:
+    """Filtros da busca, ja traduzidos para o banco."""
+
+    trechos: List[Tuple[datetime, datetime]]  # [inicio, fim), ver app/services/janela.py
+    ip: Optional[str] = None
+    porta: Optional[int] = None
+    protocolos: Optional[List[str]] = None  # nomes como gravados: TCP, UDP, ICMP
+    estados: Optional[List[str]] = None
+
+
+@dataclass
+class LinhaSessao:
+    id: int
+    status: str
+    roteador: Optional[str]
+    origem: Optional[str]
+    ip_nat: Optional[str]
+    bloco_inicio: Optional[int]
+    bloco_tamanho: Optional[int]
+    bloco_fim: Optional[int]
+    protocolo: str
+    abertura: Optional[datetime]
+    fechamento: Optional[datetime]
+    parcial: bool
+
+
+@dataclass
+class LinhaAnomalia:
+    """Blocos de uma origem na janela: por protocolo (abertas, pico) e no total."""
+
+    origem: str
+    nat: Optional[str]
+    roteador: Optional[str]
+    por_protocolo: Dict[str, Tuple[int, int]] = field(default_factory=dict)
+    total_abertas: int = 0
+    total_pico: int = 0
+
+
+_COLUNAS_SESSAO = (
+    "id, status, host(roteador) AS roteador, host(origem) AS origem, host(ip_nat) AS ip_nat, "
+    "bloco_inicio, bloco_tamanho, bloco_fim, protocolo, abertura, fechamento, parcial"
+)
+
+
+def _onde(filtro: FiltroBase) -> Tuple[str, Dict[str, Any]]:
+    """WHERE da busca. A estrutura e fixa; os valores vao sempre como parametro.
+
+    - janela: `periodo && tsrange(inicio, fim, '[)')` por trecho, unidos por OR
+      (cada um usa o indice GiST). Com periodo '[]', a sessao [a, f] casa o
+      trecho [i, e) quando a < e e f >= i (spec, Busca AC2);
+    - indefinida sem horario fica fora (periodo seria (-inf, inf));
+    - porta: `bloco_inicio IS NOT NULL`, porque int4range(NULL, NULL) contem
+      qualquer porta.
+    """
+    parametros: Dict[str, Any] = {}
+    janela = []
+    for n, (inicio, fim) in enumerate(filtro.trechos):
+        janela.append(f"periodo && tsrange(:i{n}, :e{n}, '[)')")
+        parametros[f"i{n}"] = inicio
+        parametros[f"e{n}"] = fim
+    condicoes = ["(" + " OR ".join(janela) + ")", "NOT (status = 'indefinida' AND abertura IS NULL)"]
+    if filtro.ip:
+        condicoes.append("(origem = CAST(:ip AS inet) OR ip_nat = CAST(:ip AS inet) OR roteador = CAST(:ip AS inet))")
+        parametros["ip"] = filtro.ip
+    if filtro.porta is not None:
+        condicoes.append("(bloco_inicio IS NOT NULL AND bloco @> CAST(:porta AS integer))")
+        parametros["porta"] = filtro.porta
+    if filtro.protocolos:
+        condicoes.append("protocolo = ANY(:protocolos)")
+        parametros["protocolos"] = list(filtro.protocolos)
+    if filtro.estados:
+        condicoes.append("status = ANY(:estados)")
+        parametros["estados"] = list(filtro.estados)
+    return " AND ".join(condicoes), parametros
+
+
 class SessaoRepository:
-    def __init__(self, engine: Engine):
+    def __init__(self, engine: Engine, timeout_s: Optional[float] = None):
         self.engine = engine
+        self.timeout_s = timeout_s if timeout_s is not None else config.BUSCA_TIMEOUT_S
+
+    # ------------------------------------------------------------------ busca
+
+    @contextmanager
+    def _leitura(self) -> Iterator[Connection]:
+        """Transacao de leitura com statement_timeout; traduz as falhas do banco."""
+        try:
+            with self.engine.begin() as conexao:
+                conexao.execute(
+                    text("SELECT set_config('statement_timeout', :ms, true)"),
+                    {"ms": str(int(self.timeout_s * 1000))},
+                )
+                yield conexao
+        except DBAPIError as exc:
+            if isinstance(exc.orig, psycopg.errors.QueryCanceled):
+                raise ConsultaGrandeError(
+                    "Consulta grande demais: restrinja o periodo ou informe um IP."
+                ) from exc
+            if isinstance(exc, OperationalError) or exc.connection_invalidated:
+                raise BaseIndisponivelError("Base de sessoes indisponivel.") from exc
+            raise
+
+    def cobertura(self) -> Optional[Cobertura]:
+        with self._leitura() as conexao:
+            inicio, ultimo = conexao.execute(
+                text("SELECT min(carimbo), max(carimbo) FROM arquivos WHERE status = 'processado'")
+            ).one()
+        if inicio is None:
+            return None
+        return Cobertura(inicio=inicio, fim=ultimo + timedelta(minutes=config.NFCAPD_INTERVALO_MIN))
+
+    def buscar(self, filtro: FiltroBase, offset: int, limite: int) -> Tuple[List[LinhaSessao], int]:
+        """Pagina das sessoes que casam, pelo inicio conhecido, e o total."""
+        onde, parametros = _onde(filtro)
+        with self._leitura() as conexao:
+            total = conexao.execute(text(f"SELECT count(*) FROM sessoes WHERE {onde}"), parametros).scalar_one()
+            linhas = conexao.execute(
+                text(
+                    f"SELECT {_COLUNAS_SESSAO} FROM sessoes WHERE {onde} "
+                    "ORDER BY coalesce(abertura, fechamento), id LIMIT :limite OFFSET :offset"
+                ),
+                {**parametros, "limite": limite, "offset": offset},
+            ).all()
+        return [LinhaSessao(**linha._mapping) for linha in linhas], total
+
+    def resumo(self, filtro: FiltroBase) -> FlowResumo:
+        """Mesmo agregado do FlowService._resumir, calculado no banco."""
+        onde, parametros = _onde(filtro)
+        with self._leitura() as conexao:
+            linha = conexao.execute(
+                text(
+                    f"""
+                    SELECT count(*) AS total,
+                           count(*) FILTER (WHERE status = 'aberta') AS abertas,
+                           count(*) FILTER (WHERE status = 'fechada') AS fechadas,
+                           count(*) FILTER (WHERE status = 'indefinida') AS indefinidas,
+                           count(*) FILTER (WHERE parcial) AS parciais,
+                           avg(extract(epoch FROM fechamento - abertura)) FILTER (
+                               WHERE status <> 'indefinida' AND abertura IS NOT NULL AND fechamento IS NOT NULL
+                           ) AS media
+                      FROM sessoes WHERE {onde}
+                    """
+                ),
+                parametros,
+            ).one()
+            por_protocolo = dict(
+                conexao.execute(
+                    text(f"SELECT protocolo, count(*) FROM sessoes WHERE {onde} GROUP BY protocolo"), parametros
+                ).all()
+            )
+        media = float(linha.media) if linha.media is not None else None
+        return FlowResumo(
+            total=linha.total,
+            abertas=linha.abertas,
+            fechadas=linha.fechadas,
+            indefinidas=linha.indefinidas,
+            parciais=linha.parciais,
+            duracao_media_segundos=media,
+            duracao_media=formatar_duracao(media),
+            por_protocolo=por_protocolo,
+        )
 
     # ------------------------------------------------------------------ trava
 

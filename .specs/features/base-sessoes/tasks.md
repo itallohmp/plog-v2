@@ -344,7 +344,7 @@ T13 → T17
 
 ---
 
-### T10: Repositório — busca e resumo
+### T10: Repositório — busca e resumo ✅ (2026-12-09)
 
 **What**: `cobertura`, `buscar` e `resumo` no `SessaoRepository`.
 **Where**: `app/repositories/sessao_repository.py`, `tests/integracao/test_sessao_repo_busca.py`
@@ -356,16 +356,16 @@ T13 → T17
 
 **Done when**:
 
-- [ ] Aberta em 10/10 e fechada em 20/11 aparece na janela de 15/11 (caso do ofício)
-- [ ] Fechada antes da janela e aberta depois dela não aparecem; aberta sem fechamento aparece em qualquer janela posterior à abertura
-- [ ] Parcial aparece quando o fechamento cai em ou depois do início
-- [ ] IP casa origem, IP NAT ou roteador; porta casa dentro do bloco e não fora
-- [ ] Protocolo e estado compõem por E
-- [ ] Ordem por `coalesce(abertura, fechamento), id`; `total` e página corretos
-- [ ] `resumo` igual ao `_resumir` atual para o mesmo conjunto
-- [ ] `cobertura` = menor carimbo e último carimbo + intervalo
-- [ ] Timeout vira `ConsultaGrandeError`; banco fora vira `BaseIndisponivelError`
-- [ ] Gate full passa
+- [x] Aberta em 10/10 e fechada em 20/11 aparece na janela de 15/11 (caso do ofício)
+- [x] Fechada antes da janela e aberta depois dela não aparecem; aberta sem fechamento aparece em qualquer janela posterior à abertura
+- [x] Parcial aparece quando o fechamento cai em ou depois do início
+- [x] IP casa origem, IP NAT ou roteador; porta casa dentro do bloco e não fora
+- [x] Protocolo e estado compõem por E
+- [x] Ordem por `coalesce(abertura, fechamento), id`; `total` e página corretos
+- [x] `resumo` igual ao `_resumir` atual para o mesmo conjunto
+- [x] `cobertura` = menor carimbo e último carimbo + intervalo
+- [x] Timeout vira `ConsultaGrandeError`; banco fora vira `BaseIndisponivelError`
+- [x] Gate full passa (19 testes; sensor: 10/10 defeitos pegos). A indefinida virou um instante no banco (AD-008: fechamento = abertura), o que resolveu o cuidado da T4 sem condição fora do índice; a porta exige `bloco_inicio IS NOT NULL`
 
 **Tests**: integration | **Gate**: full
 **Commit**: `feat(db): add session search queries`
