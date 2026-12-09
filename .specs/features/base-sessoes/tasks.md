@@ -418,7 +418,7 @@ T13 → T17
 
 ---
 
-### T13: Rotas escolhem a fonte
+### T13: Rotas escolhem a fonte ✅ (2026-12-09)
 
 **What**: `get_fonte_busca` nas rotas de flows e respostas 503/504.
 **Where**: `app/api/routes/flows.py`, `tests/test_rotas_base.py`
@@ -428,10 +428,10 @@ T13 → T17
 
 **Done when**:
 
-- [ ] `PLOG_BUSCA_FONTE=base` → `/flows`, `/flows/anomalias`, `/flows/anomalias/serie` usam o serviço novo
-- [ ] `PLOG_BUSCA_FONTE=nfdump` → serviço antigo, e os testes antigos seguem verdes sem alteração
-- [ ] `BaseIndisponivelError` → 503; `ConsultaGrandeError` → 504; `FlowNotFoundError` → 404; sem token → 401
-- [ ] Gate full passa
+- [x] `PLOG_BUSCA_FONTE=base` → `/flows`, `/flows/anomalias`, `/flows/anomalias/serie` usam o serviço novo
+- [x] `PLOG_BUSCA_FONTE=nfdump` → serviço antigo, e os testes antigos seguem verdes sem alteração
+- [x] `BaseIndisponivelError` → 503; `ConsultaGrandeError` → 504; `FlowNotFoundError` → 404; sem token → 401
+- [x] Gate full passa (21 testes; sensor: 5/5 defeitos pegos). O login passou a vir antes do serviço nas três rotas (sem token é 401 antes de tocar a base); base sem URL configurada responde 503; o tratamento de erro das três rotas virou uma função só (`_executar`)
 
 **Tests**: integration | **Gate**: full
 **Commit**: `feat(api): route flow queries to the session database`

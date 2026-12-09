@@ -1,12 +1,20 @@
 from datetime import date
-from typing import List, Optional
+from functools import lru_cache
+from typing import Callable, List, Optional, Union
 
+from app.core import config
 from app.core.security import verificar_token_acesso
+from app.database.sessoes import criar_engine
 from app.models.user import User
 from app.repositories.flow_repository import (
     FlowNotFoundError,
     FlowQueryError,
     FlowRepository,
+)
+from app.repositories.sessao_repository import (
+    BaseIndisponivelError,
+    ConsultaGrandeError,
+    SessaoRepository,
 )
 from app.schemas.flow import (
     AnomaliaResponse,
@@ -14,8 +22,9 @@ from app.schemas.flow import (
     FlowResponse,
     SerieResponse,
 )
+from app.services.base_service import BaseSessoesService
 from app.services.flow_service import FlowService
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
@@ -27,10 +36,55 @@ def get_flow_repository() -> FlowRepository:
     return FlowRepository()
 
 
-def get_flow_service(
-    repository: FlowRepository = Depends(get_flow_repository),
-) -> FlowService:
-    return FlowService(repository)
+ServicoBusca = Union[FlowService, BaseSessoesService]
+
+
+@lru_cache(maxsize=1)
+def _engine_sessoes():
+    """Um pool so para o processo: criado na primeira busca na base."""
+    return criar_engine()
+
+
+def get_fonte_busca() -> str:
+    return config.BUSCA_FONTE
+
+
+def get_sessao_repository() -> SessaoRepository:
+    if not config.SESSOES_DATABASE_URL:
+        raise HTTPException(
+            status_code=503,
+            detail="Base de sessoes nao configurada (PLOG_SESSOES_DATABASE_URL).",
+        )
+    return SessaoRepository(_engine_sessoes())
+
+
+def get_flow_service(fonte: str = Depends(get_fonte_busca)) -> ServicoBusca:
+    """PLOG_BUSCA_FONTE escolhe a fonte: a base (PostgreSQL) ou o nfdump.
+
+    Os dois servicos tem a mesma interface publica, entao as rotas nao mudam.
+    """
+    if fonte == "base":
+        return BaseSessoesService(get_sessao_repository())
+    return FlowService(get_flow_repository())
+
+
+def _executar(chamada: Callable):
+    """Chama o servico e traduz as falhas conhecidas no corpo de erro das rotas."""
+    try:
+        return chamada()
+    except FlowNotFoundError as exc:
+        return JSONResponse({"erro": str(exc)}, status_code=404)
+    except BaseIndisponivelError as exc:
+        return JSONResponse({"erro": str(exc)}, status_code=503)
+    except ConsultaGrandeError as exc:
+        return JSONResponse({"erro": str(exc)}, status_code=504)
+    except FlowQueryError as exc:
+        return JSONResponse(
+            {"erro": "Falha ao consultar flows", "detalhes": str(exc)},
+            status_code=502,
+        )
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse({"erro": str(exc)}, status_code=500)
 
 
 @router.get("/flows", response_model=FlowResponse)
@@ -51,8 +105,9 @@ def listar_flows(
     hora_ate: Optional[int] = Query(None, ge=0, le=23),
     pagina: int = Query(1, ge=1),
     tamanho_pagina: int = Query(100, ge=1, le=1000),
-    service: FlowService = Depends(get_flow_service),
+    # O login vem antes do servico: sem token responde 401 antes de tocar a base.
     usuario: User = Depends(verificar_token_acesso),
+    service: ServicoBusca = Depends(get_flow_service),
 ):
     try:
         query = FlowQuery(
@@ -76,17 +131,7 @@ def listar_flows(
             status_code=422,
         )
 
-    try:
-        return service.buscar_flows(query)
-    except FlowNotFoundError as exc:
-        return JSONResponse({"erro": str(exc)}, status_code=404)
-    except FlowQueryError as exc:
-        return JSONResponse(
-            {"erro": "Falha ao consultar flows", "detalhes": str(exc)},
-            status_code=502,
-        )
-    except Exception as exc:  # noqa: BLE001
-        return JSONResponse({"erro": str(exc)}, status_code=500)
+    return _executar(lambda: service.buscar_flows(query))
 
 
 @router.get("/flows/anomalias", response_model=AnomaliaResponse)
@@ -99,8 +144,9 @@ def listar_anomalias(
     limiar: Optional[int] = Query(
         None, ge=1, description="Blocos simultaneos minimos para listar o IP"
     ),
-    service: FlowService = Depends(get_flow_service),
+    # O login vem antes do servico: sem token responde 401 antes de tocar a base.
     usuario: User = Depends(verificar_token_acesso),
+    service: ServicoBusca = Depends(get_flow_service),
 ):
     try:
         # Sem filtro de protocolo/estado: o relatorio conta todos os blocos.
@@ -120,17 +166,7 @@ def listar_anomalias(
             status_code=422,
         )
 
-    try:
-        return service.detectar_anomalias(query, limiar=limiar)
-    except FlowNotFoundError as exc:
-        return JSONResponse({"erro": str(exc)}, status_code=404)
-    except FlowQueryError as exc:
-        return JSONResponse(
-            {"erro": "Falha ao consultar flows", "detalhes": str(exc)},
-            status_code=502,
-        )
-    except Exception as exc:  # noqa: BLE001
-        return JSONResponse({"erro": str(exc)}, status_code=500)
+    return _executar(lambda: service.detectar_anomalias(query, limiar=limiar))
 
 
 @router.get("/flows/anomalias/serie", response_model=SerieResponse)
@@ -140,8 +176,9 @@ def serie_anomalia(
     data_fim: Optional[date] = Query(None, description="Data final (opcional)"),
     hora_de: Optional[int] = Query(None, ge=0, le=23),
     hora_ate: Optional[int] = Query(None, ge=0, le=23),
-    service: FlowService = Depends(get_flow_service),
+    # O login vem antes do servico: sem token responde 401 antes de tocar a base.
     usuario: User = Depends(verificar_token_acesso),
+    service: ServicoBusca = Depends(get_flow_service),
 ):
     """Curva de alocacao de blocos de um IP na janela (modal do ranking).
 
@@ -164,14 +201,4 @@ def serie_anomalia(
             status_code=422,
         )
 
-    try:
-        return service.serie_ip(query, ip)
-    except FlowNotFoundError as exc:
-        return JSONResponse({"erro": str(exc)}, status_code=404)
-    except FlowQueryError as exc:
-        return JSONResponse(
-            {"erro": "Falha ao consultar flows", "detalhes": str(exc)},
-            status_code=502,
-        )
-    except Exception as exc:  # noqa: BLE001
-        return JSONResponse({"erro": str(exc)}, status_code=500)
+    return _executar(lambda: service.serie_ip(query, ip))
