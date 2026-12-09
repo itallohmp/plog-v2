@@ -225,7 +225,7 @@ T13 → T17
 
 ---
 
-### T5: Trechos da janela [P]
+### T5: Trechos da janela [P] ✅ (2026-12-09)
 
 **What**: `trechos(query) -> List[(início, fim)]` conforme o design.
 **Where**: `app/services/janela.py`, `tests/unit/test_janela.py`
@@ -235,11 +235,11 @@ T13 → T17
 
 **Done when**:
 
-- [ ] 1 dia sem horas → `[d 00:00, d+1 00:00)`
-- [ ] N dias sem horas → um trecho só
-- [ ] horas 14–16 em 2 dias → dois trechos `[14:00, 17:00)`
-- [ ] 22→2 → `[d 00:00, d 03:00)` e `[d 22:00, d+1 00:00)` por dia, unidos entre dias seguidos
-- [ ] Gate quick passa
+- [x] 1 dia sem horas → `[d 00:00, d+1 00:00)`
+- [x] N dias sem horas → um trecho só
+- [x] horas 14–16 em 2 dias → dois trechos `[14:00, 17:00)`
+- [x] 22→2 → `[d 00:00, d 03:00)` e `[d 22:00, d+1 00:00)` por dia, unidos entre dias seguidos
+- [x] Gate quick passa
 
 **Tests**: unit | **Gate**: quick
 **Commit**: `feat(busca): add query window builder`
