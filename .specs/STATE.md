@@ -26,5 +26,6 @@ Memória do projeto para desenvolvimento spec-driven. Duas seções:
 **Fase:** Execute. T0 feita (`arquivos-nfcapd.md`): nomes, rotação de 5 min, carimbo = início, horas `00`–`23`, `t_event` sem fuso em −03. Achado: arquivos vizinhos se cruzam ~1 s → regra da parcial vizinha (Coletor AC14, folga 60 s).
 **Concluído:** diagnóstico (o lookahead/lookbehind de 3 dias não alcança alocações de até 6 meses), quatro decisões de desenho (PostgreSQL, coletor no servidor do PLog, carga inicial completa, mesma tela com regra de sobreposição) e AD-007.
 **Concluído também:** T1 (952ff7a): SQLAlchemy 2 + psycopg 3 e as 8 variáveis novas; suíte 154 passam + 7 falhas antigas.
-**Próximo passo:** T2 (migrações e fixture do PostgreSQL). Precisa de um `postgres:16` local no Docker e `PLOG_TEST_SESSOES_DATABASE_URL`.
+**Concluído também:** T2 (3a5bb2f): engine, `alembic_sessoes`, migração `0001_base_sessoes`, fixture `banco_sessoes`; suíte 162 passam + 7 falhas antigas. **Fase 1 fechada.**
+**Próximo passo:** Fase 2 (T3, T5, T6, depois T4), só testes sem banco. Testes `postgres`: contêiner `plog-sessoes-teste` (127.0.0.1:55432, `postgres:16-alpine`), `PLOG_TEST_SESSOES_DATABASE_URL=postgresql+psycopg://plog:plog-teste@127.0.0.1:55432/plog_sessoes_teste`.
 **Blockers / dívidas conhecidas:** `tests/test_api.py` com 7 falhas 401; divergência de URL `db.py` × `alembic.ini`; PostgreSQL ainda não instalado no servidor.
