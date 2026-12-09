@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 8,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "surviving_mutant::incluir na entrada um item que deve ser filtrado e asserir que ele n o aparece n o s que os itens esperados aparecem",
+      "text": "Incluir na entrada um item que deve ser filtrado e asserir que ele não aparece, não só que os itens esperados aparecem",
+      "signal": "surviving_mutant",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "regressao-intervalo-datas"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md mutantes a-v1/a-v2 (testes)"
+      ],
+      "created": "2026-12-09T22:27:25Z",
+      "last_seen": "2026-12-09T22:27:25Z"
+    },
+    {
+      "id": "L-002",
+      "key": "spec_precision_gap::quando dois caminhos levantam a mesma exce o asserir a mensagem com pytest raises match para distingui los",
+      "text": "Quando dois caminhos levantam a mesma exceção, asserir a mensagem com pytest.raises(match=...) para distingui-los",
+      "signal": "spec_precision_gap",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "regressao-intervalo-datas"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "RINT-04 (mutante b) (testes)"
+      ],
+      "created": "2026-12-09T22:27:25Z",
+      "last_seen": "2026-12-09T22:27:25Z"
+    },
+    {
+      "id": "L-003",
+      "key": "surviving_mutant::testar a liga o da rota com um espi o no servi o injetado para que um par metro esquecido na chamada quebre um teste",
+      "text": "Testar a ligação da rota com um espião no serviço injetado, para que um parâmetro esquecido na chamada quebre um teste",
+      "signal": "surviving_mutant",
+      "scope": "rotas",
+      "status": "candidate",
+      "features": [
+        "filtro-protocolo"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md MUT-G (routes/flows.py:55) (rotas)"
+      ],
+      "created": "2026-12-09T22:27:25Z",
+      "last_seen": "2026-12-09T22:27:25Z"
+    },
+    {
+      "id": "L-004",
+      "key": "ac_gap::asserir status http e corpo do erro de valida o na rota n o s o validationerror do schema",
+      "text": "Asserir status HTTP e corpo do erro de validação na rota, não só o ValidationError do schema",
+      "signal": "ac_gap",
+      "scope": "rotas",
+      "status": "candidate",
+      "features": [
+        "filtro-protocolo"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "PROTO-06 (rotas)"
+      ],
+      "created": "2026-12-09T22:27:26Z",
+      "last_seen": "2026-12-09T22:27:26Z"
+    },
+    {
+      "id": "L-005",
+      "key": "ac_gap::crit rio de tela sem harness js deixar a l gica de decis o em fun es puras test veis e registrar a confer ncia manual no navegador por crit rio",
+      "text": "Critério de tela sem harness JS: deixar a lógica de decisão em funções puras testáveis e registrar a conferência manual no navegador por critério",
+      "signal": "ac_gap",
+      "scope": "frontend",
+      "status": "confirmed",
+      "features": [
+        "filtro-protocolo",
+        "filtro-status",
+        "sessoes-nat"
+      ],
+      "recurrence": 3,
+      "harmful": 0,
+      "evidence": [
+        "PROTO-08, PROTO-09 (frontend)",
+        "STAT-07 (frontend)",
+        "NAT-11 (frontend)"
+      ],
+      "created": "2026-12-09T22:27:26Z",
+      "last_seen": "2026-12-09T22:27:26Z"
+    },
+    {
+      "id": "L-006",
+      "key": "spec_precision_gap::manter a tabela de rastreio da spec com uma linha para cada crit rio numerado testado",
+      "text": "Manter a tabela de rastreio da spec com uma linha para cada critério numerado testado",
+      "signal": "spec_precision_gap",
+      "scope": "specs",
+      "status": "candidate",
+      "features": [
+        "filtro-status"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "STAT-08 fora da tabela de rastreio (specs)"
+      ],
+      "created": "2026-12-09T22:27:27Z",
+      "last_seen": "2026-12-09T22:27:27Z"
+    },
+    {
+      "id": "L-007",
+      "key": "ac_gap::dar a cada edge case da spec um teste pr prio mesmo quando n o crit rio numerado",
+      "text": "Dar a cada edge case da spec um teste próprio, mesmo quando não é critério numerado",
+      "signal": "ac_gap",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "sessoes-nat"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Edge case protocolo do par (flow_service.py:23-37) (testes)"
+      ],
+      "created": "2026-12-09T22:27:27Z",
+      "last_seen": "2026-12-09T22:27:27Z"
+    }
+  ]
+}
