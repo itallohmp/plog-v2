@@ -223,7 +223,8 @@ class TestIndefinida:
         plano = planejar([_ev("EVENT", _t(10))])
 
         (nova,) = plano.novas
-        assert (nova.status, nova.abertura, nova.fechamento) == ("indefinida", _t(10), None)
+        # AD-008: indefinida e um instante, fechamento = abertura.
+        assert (nova.status, nova.abertura, nova.fechamento) == ("indefinida", _t(10), _t(10))
         assert (nova.origem, nova.ip_nat, nova.bloco_inicio) == (ORIGEM, NAT, 25600)
         assert nova.chave is None
 
@@ -246,7 +247,7 @@ class TestIndefinida:
     def test_horario_ilegivel_vira_indefinida_sem_horario(self):
         plano = planejar([_ev("create", "ontem de tarde")])
 
-        assert [(n.status, n.abertura) for n in plano.novas] == [("indefinida", None)]
+        assert [(n.status, n.abertura, n.fechamento) for n in plano.novas] == [("indefinida", None, None)]
 
     def test_ip_e_normalizado_como_no_banco(self):
         plano = planejar([_ev("create", _t(10), nat="2001:DB8:0:0::1")])

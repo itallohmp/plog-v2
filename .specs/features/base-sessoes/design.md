@@ -206,7 +206,7 @@ CREATE TABLE sessoes (
     bloco_fim          integer,                   -- _port_block_limits; = inicio se ausente
     protocolo          text NOT NULL DEFAULT '',  -- já com a regra do protocolo preferido
     abertura           timestamp,                 -- vazia só na parcial
-    fechamento         timestamp,                 -- vazia na aberta e na indefinida
+    fechamento         timestamp,                 -- vazia na aberta; = abertura na indefinida (AD-008)
     parcial            boolean NOT NULL DEFAULT false,
     arquivo_abertura   integer REFERENCES arquivos(id),
     arquivo_fechamento integer REFERENCES arquivos(id),

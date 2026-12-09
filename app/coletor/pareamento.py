@@ -14,7 +14,8 @@ Regras (spec base-sessoes, Coletor AC1-AC6 e AC14):
   vizinha: arquivos vizinhos se cruzam ~1 s, entao o delete pode ser lido antes
   do seu create);
 - evento nao classificavel, sem chave valida ou sem horario legivel vira
-  sessao indefinida com os campos legiveis.
+  sessao indefinida com os campos legiveis, gravada como um instante
+  (fechamento = abertura, AD-008).
 """
 
 import ipaddress
@@ -234,7 +235,8 @@ def planejar(
 
     for _, indice, evento, classe, chave, ts, pareavel in anotados:
         if not pareavel:
-            plano.novas.append(_nova(evento, indice, "indefinida", None, abertura=ts))
+            # Indefinida e um instante (AD-008): fechamento = abertura.
+            plano.novas.append(_nova(evento, indice, "indefinida", None, abertura=ts, fechamento=ts))
             continue
 
         protocolo = protocolo_preferido(evento)
