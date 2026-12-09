@@ -289,7 +289,7 @@ T13 → T17
 
 ---
 
-### T8: Repositório — gravação do coletor
+### T8: Repositório — gravação do coletor ✅ (2026-12-09)
 
 **What**: Métodos do coletor no `SessaoRepository`.
 **Where**: `app/repositories/sessao_repository.py`, `tests/integracao/test_sessao_repo_coletor.py`
@@ -305,14 +305,14 @@ T13 → T17
 
 **Done when**:
 
-- [ ] `trava_coletor` devolve `False` numa segunda conexão enquanto a primeira segura
-- [ ] `abertas_por_chaves` traz só abertas das chaves pedidas, com `FOR UPDATE`
-- [ ] `aplicar` grava novas e fechamentos em lote e registra o arquivo `processado` na mesma transação; rollback desfaz os dois
-- [ ] `pendentes` exclui `processado` e `falhou`
-- [ ] `registrar_tentativa` incrementa e vira `falhou` na 3ª
-- [ ] `parciais_recentes` traz só parciais das chaves pedidas dentro da janela; `aplicar` executa os `Completar`
-- [ ] Registro de ciclos (`coletor_ciclos`) abre e fecha
-- [ ] Gate full passa
+- [x] `trava_coletor` devolve `False` numa segunda conexão enquanto a primeira segura
+- [x] `abertas_por_chaves` traz só abertas das chaves pedidas, com `FOR UPDATE`
+- [x] `aplicar` grava novas e fechamentos em lote e registra o arquivo `processado` na mesma transação; rollback desfaz os dois
+- [x] `pendentes` exclui `processado` e `falhou`
+- [x] `registrar_tentativa` incrementa e vira `falhou` na 3ª
+- [x] `parciais_recentes` traz só parciais das chaves pedidas dentro da janela; `aplicar` executa os `Completar`
+- [x] Registro de ciclos (`coletor_ciclos`) abre e fecha
+- [x] Gate full passa (19 testes do repositório; 28 em `tests/integracao`); sensor: 6/6 defeitos pegos (`FOR UPDATE`, `IS NOT DISTINCT FROM`, guarda `status = 'aberta'` e guarda da parcial, limite de 3 tentativas). A guarda do fechamento sobreviveu na 1ª passada e ganhou teste próprio
 
 **Tests**: integration | **Gate**: full
 **Commit**: `feat(db): add collector write repository`
