@@ -372,7 +372,7 @@ T13 → T17
 
 ---
 
-### T11: Repositório — anomalias e série
+### T11: Repositório — anomalias e série ✅ (2026-12-09)
 
 **What**: Anomalias em SQL (pico recortado à janela) e `intervalos_da_origem`.
 **Where**: `app/repositories/sessao_repository.py`, `tests/integracao/test_sessao_repo_anomalias.py`
@@ -382,12 +382,12 @@ T13 → T17
 
 **Done when**:
 
-- [ ] Pico por origem × protocolo e total igual ao `pico()` sobre os mesmos intervalos recortados
-- [ ] Empate fecha antes de abre
-- [ ] Sessão aberta meses antes conta só dentro da janela
-- [ ] `abertas` por protocolo; indefinidas e parciais fora do pico
-- [ ] `intervalos_da_origem` só da origem pedida
-- [ ] Gate full passa
+- [x] Pico por origem × protocolo e total igual ao `pico()` sobre os mesmos intervalos recortados
+- [x] Empate fecha antes de abre
+- [x] Sessão aberta meses antes conta só dentro da janela
+- [x] `abertas` por protocolo; indefinidas e parciais fora do pico
+- [x] `intervalos_da_origem` só da origem pedida
+- [x] Gate full passa (14 testes, incluindo 150 sorteios contra o `pico()` e a série batendo com o ranking; sensor: 7/7 defeitos pegos, o 7º depois de um teste novo de identidade). `intervalos_da_origem` devolve os mesmos recortes; o do último trecho que segue ativo fica sem fechamento
 
 **Tests**: integration | **Gate**: full
 **Commit**: `feat(db): add anomaly and series queries`

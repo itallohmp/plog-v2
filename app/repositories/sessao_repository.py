@@ -125,6 +125,28 @@ _COLUNAS_SESSAO = (
 )
 
 
+def _trechos_sql(filtro: FiltroBase) -> str:
+    """Os trechos como tabela t(i, e); usa os mesmos parametros :iN/:eN do _onde."""
+    linhas = ", ".join(
+        f"(CAST(:i{n} AS timestamp), CAST(:e{n} AS timestamp))" for n in range(len(filtro.trechos))
+    )
+    return f"(VALUES {linhas}) AS t(i, e)"
+
+
+# Cada sessao (nao indefinida, com abertura) recortada a cada trecho que toca:
+# [greatest(abertura, i), least(fim, e)]. A aberta termina no fim do trecho.
+_FIM_RECORTADO = "least(coalesce(s.fechamento, t.e), t.e)"
+_RECORTES = """
+    recortes AS (
+        SELECT s.origem, s.protocolo,
+               greatest(s.abertura, t.i) AS ini,
+               {fim} AS fim
+          FROM base s JOIN {trechos}
+            ON s.abertura < t.e AND coalesce(s.fechamento, 'infinity') >= t.i
+         WHERE s.abertura IS NOT NULL
+    )"""
+
+
 def _onde(filtro: FiltroBase) -> Tuple[str, Dict[str, Any]]:
     """WHERE da busca. A estrutura e fixa; os valores vao sempre como parametro.
 
@@ -242,6 +264,110 @@ class SessaoRepository:
             duracao_media=formatar_duracao(media),
             por_protocolo=por_protocolo,
         )
+
+    def anomalias(self, filtro: FiltroBase, piso: int) -> List[LinhaAnomalia]:
+        """Blocos por origem na janela, para o ranking (AD-006), calculados no banco.
+
+        Mesma varredura do concorrencia.pico: +1 na abertura e -1 no fechamento
+        de cada recorte, fechamento antes de abertura no mesmo instante, e o pico
+        e o maior valor da soma acumulada (por origem x protocolo e por origem).
+        O recorte a janela e intencional (design, "Anomalias em SQL"): uma sessao
+        aberta meses antes so conta dentro do periodo consultado. Indefinidas nao
+        sao bloco; parciais nao tem abertura e ficam fora do pico. Volta so as
+        origens com pico ou abertas >= piso, da mais critica a menos.
+        """
+        onde, parametros = _onde(filtro)
+        sql = f"""
+            WITH base AS (
+                SELECT id, host(origem) AS origem, host(ip_nat) AS nat, host(roteador) AS roteador,
+                       protocolo, status, abertura, fechamento
+                  FROM sessoes
+                 WHERE {onde} AND status <> 'indefinida' AND origem IS NOT NULL
+            ),
+            {_RECORTES.format(trechos=_trechos_sql(filtro), fim=_FIM_RECORTADO)},
+            bordas AS (
+                SELECT origem, protocolo, ini AS instante, 1 AS delta FROM recortes
+                UNION ALL
+                SELECT origem, protocolo, fim, -1 FROM recortes
+            ),
+            acumulado AS (
+                SELECT origem, protocolo,
+                       sum(delta) OVER (PARTITION BY origem, protocolo ORDER BY instante, delta
+                                        ROWS UNBOUNDED PRECEDING) AS no_protocolo,
+                       sum(delta) OVER (PARTITION BY origem ORDER BY instante, delta
+                                        ROWS UNBOUNDED PRECEDING) AS na_origem
+                  FROM bordas
+            ),
+            pico_protocolo AS (
+                SELECT origem, protocolo, max(no_protocolo) AS pico FROM acumulado GROUP BY origem, protocolo
+            ),
+            pico_origem AS (
+                SELECT origem, max(na_origem) AS pico FROM acumulado GROUP BY origem
+            ),
+            por_protocolo AS (
+                SELECT b.origem, b.protocolo,
+                       count(*) FILTER (WHERE b.status = 'aberta') AS abertas,
+                       coalesce(max(pp.pico), 0) AS pico
+                  FROM base b LEFT JOIN pico_protocolo pp USING (origem, protocolo)
+                 GROUP BY b.origem, b.protocolo
+            ),
+            identidade AS (
+                SELECT DISTINCT ON (origem) origem, nat, roteador
+                  FROM base ORDER BY origem, coalesce(abertura, fechamento), id
+            )
+            SELECT i.origem, i.nat, i.roteador,
+                   json_object_agg(pp.protocolo, json_build_array(pp.abertas, pp.pico)) AS por_protocolo,
+                   sum(pp.abertas)::int AS total_abertas,
+                   coalesce(max(po.pico), 0)::int AS total_pico
+              FROM identidade i
+              JOIN por_protocolo pp USING (origem)
+              LEFT JOIN pico_origem po USING (origem)
+             GROUP BY i.origem, i.nat, i.roteador
+            HAVING coalesce(max(po.pico), 0) >= :piso OR sum(pp.abertas) >= :piso
+             ORDER BY total_pico DESC, total_abertas DESC, i.origem
+        """
+        with self._leitura() as conexao:
+            linhas = conexao.execute(text(sql), {**parametros, "piso": piso}).all()
+        return [
+            LinhaAnomalia(
+                origem=linha.origem,
+                nat=linha.nat,
+                roteador=linha.roteador,
+                por_protocolo={proto: (int(a), int(p)) for proto, (a, p) in linha.por_protocolo.items()},
+                total_abertas=linha.total_abertas,
+                total_pico=linha.total_pico,
+            )
+            for linha in linhas
+        ]
+
+    def intervalos_da_origem(
+        self, filtro: FiltroBase, origem: str
+    ) -> List[Tuple[datetime, Optional[datetime], str]]:
+        """Recortes dos blocos de `origem` na janela, para a serie do modal.
+
+        Os mesmos recortes das anomalias, entao o maximo da curva bate com o pico
+        do ranking. O recorte do ultimo trecho que segue ativo depois do fim fica
+        sem fechamento (a curva nao cai a zero so porque a janela acabou).
+        """
+        filtro_origem = FiltroBase(trechos=filtro.trechos)
+        onde, parametros = _onde(filtro_origem)
+        # Segue ativo depois do ultimo trecho: sem fechamento.
+        fim = (
+            f"CASE WHEN t.e = :e{len(filtro.trechos) - 1} AND coalesce(s.fechamento, 'infinity') > t.e "
+            f"THEN NULL ELSE {_FIM_RECORTADO} END"
+        )
+        sql = f"""
+            WITH base AS (
+                SELECT host(origem) AS origem, protocolo, abertura, fechamento
+                  FROM sessoes
+                 WHERE {onde} AND status <> 'indefinida' AND origem = CAST(:origem AS inet)
+            ),
+            {_RECORTES.format(trechos=_trechos_sql(filtro_origem), fim=fim)}
+            SELECT ini, fim, protocolo FROM recortes ORDER BY ini, fim NULLS LAST
+        """
+        with self._leitura() as conexao:
+            linhas = conexao.execute(text(sql), {**parametros, "origem": origem}).all()
+        return [(linha.ini, linha.fim, linha.protocolo) for linha in linhas]
 
     # ------------------------------------------------------------------ trava
 
