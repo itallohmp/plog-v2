@@ -78,6 +78,42 @@ ANOMALIA_TOP_N = int(os.getenv("PLOG_ANOMALIA_TOP_N", "100"))
 # (mostra os maiores consumidores) sem listar os IPs de 1 bloco (o normal).
 ANOMALIA_RANKING_MIN = int(os.getenv("PLOG_ANOMALIA_RANKING_MIN", "2"))
 
+# Base de sessoes NAT (feature base-sessoes, AD-007). Um coletor grava cada
+# sessao ao abrir e o fechamento ao fechar, num PostgreSQL proprio; a busca le
+# dali. Usuarios continuam no SQLite.
+SESSOES_DATABASE_URL = os.getenv("PLOG_SESSOES_DATABASE_URL") or None
+# De onde a busca le: "base" (PostgreSQL) ou "nfdump" (caminho antigo, com
+# lookahead/lookbehind), para voltar atras enquanto a carga inicial roda.
+BUSCA_FONTE = os.getenv("PLOG_BUSCA_FONTE", "base").strip().lower()
+# Sessoes fechadas ha mais que isso sao apagadas; abertas nunca. O Marco Civil
+# (art. 13) exige guardar registros de conexao por 1 ano: abaixo disso nao sobe.
+RETENCAO_MESES = int(os.getenv("PLOG_RETENCAO_MESES", "12"))
+# Teto de tempo de uma consulta da busca no banco, em segundos.
+BUSCA_TIMEOUT_S = int(os.getenv("PLOG_BUSCA_TIMEOUT_S", "60"))
+# Arquivos nfcapd processados por execucao do coletor (mantem cada execucao
+# curta durante a carga inicial; o timer chama de novo ate zerar).
+COLETOR_MAX_ARQUIVOS = int(os.getenv("PLOG_COLETOR_MAX_ARQUIVOS", "2000"))
+# Intervalo de rotacao do nfcapd. O carimbo do nome marca o inicio do intervalo
+# (confirmado no servidor), entao a base cobre ate carimbo + intervalo.
+NFCAPD_INTERVALO_MIN = int(os.getenv("PLOG_NFCAPD_INTERVALO_MIN", "5"))
+# Atraso, em minutos, a partir do qual o status do coletor marca "atrasado".
+COLETOR_ATRASO_MAX_MIN = int(os.getenv("PLOG_COLETOR_ATRASO_MAX_MIN", "30"))
+# Folga para a parcial vizinha: arquivos vizinhos se cruzam ~1 s, entao um
+# delete pode ser processado antes do seu create. Um create completa a parcial
+# da mesma chave que fechou ate esta quantidade de segundos depois dele.
+COLETOR_FOLGA_S = int(os.getenv("PLOG_COLETOR_FOLGA_S", "60"))
+
+if BUSCA_FONTE not in ("base", "nfdump"):
+    raise RuntimeError(
+        f"PLOG_BUSCA_FONTE invalido ({BUSCA_FONTE!r}): use 'base' ou 'nfdump'."
+    )
+if RETENCAO_MESES < 12:
+    raise RuntimeError(
+        f"PLOG_RETENCAO_MESES={RETENCAO_MESES} abaixo do minimo legal: os "
+        "registros de conexao devem ser guardados por pelo menos 12 meses "
+        "(Marco Civil da Internet, art. 13)."
+    )
+
 FLOW_PLOG_SECRET_KEY = os.getenv("PLOG_SECRET_KEY")
 FLOW_ALGORITHM = os.getenv("PLOG_ALGORITHM", "HS256")
 _expire_raw = os.getenv("PLOG_ACCESS_TOKEN_EXPIRE_MINUTES")

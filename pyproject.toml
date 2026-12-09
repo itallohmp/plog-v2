@@ -19,6 +19,8 @@ dependencies = [
     "pwdlib[argon2] (>=0.3.0,<0.4.0)",
     "python-jose[cryptography] (>=3.5.0,<4.0.0)",
     "python-multipart (>=0.0.32,<0.0.33)",
+    "sqlalchemy (>=2.0,<3.0)",
+    "psycopg[binary] (>=3.2,<4.0)",
 ]
 
 

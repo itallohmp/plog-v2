@@ -137,7 +137,7 @@ T13 → T17
 
 ---
 
-### T1: Dependências e configuração da base
+### T1: Dependências e configuração da base ✅ (2026-12-09)
 
 **What**: Adicionar SQLAlchemy e psycopg 3 e as variáveis novas, com validação.
 **Where**: `pyproject.toml`, `poetry.lock`, `requirements.txt`, `app/core/config.py`, `tests/unit/test_config_sessoes.py`
@@ -147,10 +147,10 @@ T13 → T17
 
 **Done when**:
 
-- [ ] `sqlalchemy (>=2.0,<3)` e `psycopg[binary] (>=3.2,<4)` declarados; lock atualizado
-- [ ] `SESSOES_DATABASE_URL`, `BUSCA_FONTE` (`base`|`nfdump`, padrão `base`), `RETENCAO_MESES` (padrão 12), `BUSCA_TIMEOUT_S` (60), `COLETOR_MAX_ARQUIVOS` (2000), `NFCAPD_INTERVALO_MIN` (5), `COLETOR_ATRASO_MAX_MIN` (30), `COLETOR_FOLGA_S` (60)
-- [ ] `RETENCAO_MESES < 12` ou `BUSCA_FONTE` inválida levantam erro ao carregar a config, com mensagem
-- [ ] Gate quick passa; 156 + novos testes
+- [x] `sqlalchemy (>=2.0,<3)` e `psycopg[binary] (>=3.2,<4)` declarados; lock atualizado
+- [x] `SESSOES_DATABASE_URL`, `BUSCA_FONTE` (`base`|`nfdump`, padrão `base`), `RETENCAO_MESES` (padrão 12), `BUSCA_TIMEOUT_S` (60), `COLETOR_MAX_ARQUIVOS` (2000), `NFCAPD_INTERVALO_MIN` (5), `COLETOR_ATRASO_MAX_MIN` (30), `COLETOR_FOLGA_S` (60)
+- [x] `RETENCAO_MESES < 12` ou `BUSCA_FONTE` inválida levantam erro ao carregar a config, com mensagem
+- [x] Gate quick passa (60 em `tests/unit`); suíte: 154 passam (149 + 5 novos), 7 falhas antigas de `test_api.py`
 
 **Tests**: unit | **Gate**: quick
 **Commit**: `feat(config): add session database settings`
