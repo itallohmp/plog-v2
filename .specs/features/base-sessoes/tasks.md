@@ -351,6 +351,8 @@ T13 → T17
 **Reuses**: trechos (T5), `statement_timeout` de `BUSCA_TIMEOUT_S`
 **Requirement**: BASE-10, BASE-11, BASE-13
 
+**Atenção**: ver os "Cuidados vindos da T4" na T8 — porta com `bloco_inicio` nulo e indefinida tratada como instante.
+
 **Done when**:
 
 - [ ] Aberta em 10/10 e fechada em 20/11 aparece na janela de 15/11 (caso do ofício)

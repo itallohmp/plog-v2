@@ -27,7 +27,8 @@ Memória do projeto para desenvolvimento spec-driven. Duas seções:
 **Concluído:** diagnóstico (o lookahead/lookbehind de 3 dias não alcança alocações de até 6 meses), quatro decisões de desenho (PostgreSQL, coletor no servidor do PLog, carga inicial completa, mesma tela com regra de sobreposição) e AD-007.
 **Concluído também:** T1 (dcd0709): SQLAlchemy 2 + psycopg 3 e as 8 variáveis novas; suíte 154 passam + 7 falhas antigas.
 **Concluído também:** T2 (9564770): engine, `alembic_sessoes`, migração `0001_base_sessoes`, fixture `banco_sessoes`; suíte 162 passam + 7 falhas antigas. **Fase 1 fechada.**
-**Próximo passo:** Fase 2 (T3, T5, T6, depois T4), só testes sem banco. Testes `postgres`: contêiner `plog-sessoes-teste` (127.0.0.1:55432, `postgres:16-alpine`), `PLOG_TEST_SESSOES_DATABASE_URL=postgresql+psycopg://plog:plog-teste@127.0.0.1:55432/plog_sessoes_teste`.
+**Concluído também:** Fase 2: T3 (bf6be58) campos da sessão, T5 (87ddca0) trechos da janela, T6 (72eb734) concorrência, T4 (f580862) pareamento LIFO com parcial vizinha (9/9 defeitos injetados pegos).
+**Próximo passo:** Fase 3 (T7 fonte de arquivos, T8 gravação do coletor, depois T9 ciclo). Ler os "Cuidados vindos da T4" na T8. Testes `postgres`: contêiner `plog-sessoes-teste` (127.0.0.1:55432, `postgres:16-alpine`), `PLOG_TEST_SESSOES_DATABASE_URL=postgresql+psycopg://plog:plog-teste@127.0.0.1:55432/plog_sessoes_teste`.
 **Ramo no GitHub:** `feat/base-sessoes`, sem PR. Detalhes operacionais que não vão para o repositório público ficam numa nota local, fora do Git.
 **Lições:** camada ativada em 2026-12-09 (`.specs/LESSONS.md`, via `scripts/lessons.py` da skill); 7 lições das validações antigas, 1 confirmada (L-005, UI sem harness JS).
 **Blockers / dívidas conhecidas:** `tests/test_api.py` com 7 falhas 401; divergência de URL `db.py` × `alembic.ini`; PostgreSQL ainda não instalado no servidor.
