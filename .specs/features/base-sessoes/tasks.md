@@ -266,7 +266,7 @@ T13 → T17
 
 ---
 
-### T7: Fonte de arquivos do coletor
+### T7: Fonte de arquivos do coletor ✅ (2026-12-09)
 
 **What**: `ArquivoNfcapd`, `FonteLocal`, `FonteSSH` e os dois erros.
 **Where**: `app/coletor/fonte.py`, `tests/unit/test_coletor_fonte.py`
@@ -276,12 +276,13 @@ T13 → T17
 
 **Done when**:
 
-- [ ] Só nomes `^<prefixo>\.\d{12}(\.json)?$`; `*.current.*` e lixo ignorados
-- [ ] Ordem cronológica pelo carimbo, atravessando pastas de dia e hora; `listar(desde)` filtra
-- [ ] Pasta de dia inexistente ou vazia é pulada sem erro
-- [ ] `ler` usa `nfdump -r <arquivo> -o json` com `shlex.quote`; "No matching flows" → lista vazia
-- [ ] Queda de conexão → `FonteIndisponivelError`; nfdump ≠ 0 ou JSON inválido → `ArquivoIlegivelError`
-- [ ] Gate quick passa
+- [x] Só nomes `^<prefixo>\.\d{12}(\.json)?$`; `*.current.*` e lixo ignorados
+- [x] Ordem cronológica pelo carimbo, atravessando pastas de dia e hora; `listar(desde)` filtra
+- [x] Pasta de dia inexistente ou vazia é pulada sem erro
+- [x] `ler` usa `nfdump -r <arquivo> -o json` com `shlex.quote`; "No matching flows" → lista vazia
+- [x] Queda de conexão → `FonteIndisponivelError`; nfdump ≠ 0 ou JSON inválido → `ArquivoIlegivelError`
+- [x] Gate quick passa (30 testes da fonte; 151 em `tests/unit`). Achado: `re.match` com `$` aceitava nome terminado em `
+`; trocado por `fullmatch`
 
 **Tests**: unit | **Gate**: quick
 **Commit**: `feat(coletor): add nfcapd file sources`
