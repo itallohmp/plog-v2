@@ -197,7 +197,7 @@ T13 → T17
 
 ---
 
-### T4: Pareamento puro do coletor
+### T4: Pareamento puro do coletor ✅ (2026-12-09)
 
 **What**: `planejar(eventos, abertas) -> Plano` com a pilha LIFO semeada pelas abertas do banco.
 **Where**: `app/coletor/__init__.py`, `app/coletor/pareamento.py`, `tests/unit/test_pareamento.py`
@@ -207,18 +207,18 @@ T13 → T17
 
 **Done when** (um teste por item):
 
-- [ ] create → nova aberta
-- [ ] create + delete no mesmo arquivo → nova fechada com duração certa
-- [ ] delete de chave com aberta no banco → `Fechamento(id, …)`
-- [ ] delete fecha a de **abertura mais recente** entre banco e arquivo (LIFO)
-- [ ] realocação A/A/B/B → duas sessões, sem cruzar
-- [ ] delete sem candidata, ou anterior a todas as aberturas → nova parcial
-- [ ] create com parcial vizinha da mesma chave (fechamento até `folga` depois) → `Completar` em vez de nova aberta; fora da folga → nova aberta (caso real da T0: delete às 10:59:59.8 no arquivo `…1055`, create às 10:59:59.5 no `…1100`)
-- [ ] evento não pareável → nova indefinida com o que for legível
-- [ ] eventos fora de ordem no arquivo → pareados pela ordem real
-- [ ] protocolo 0 no create e válido no delete → sessão com o válido
-- [ ] contagem (creates, deletes, parciais, indefinidos) confere
-- [ ] Gate quick passa
+- [x] create → nova aberta
+- [x] create + delete no mesmo arquivo → nova fechada com duração certa
+- [x] delete de chave com aberta no banco → `Fechamento(id, …)`
+- [x] delete fecha a de **abertura mais recente** entre banco e arquivo (LIFO)
+- [x] realocação A/A/B/B → duas sessões, sem cruzar
+- [x] delete sem candidata, ou anterior a todas as aberturas → nova parcial
+- [x] create com parcial vizinha da mesma chave (fechamento até `folga` depois) → `Completar` em vez de nova aberta; fora da folga → nova aberta (caso real da T0: delete às 10:59:59.8 no arquivo `…1055`, create às 10:59:59.5 no `…1100`)
+- [x] evento não pareável → nova indefinida com o que for legível
+- [x] eventos fora de ordem no arquivo → pareados pela ordem real
+- [x] protocolo 0 no create e válido no delete → sessão com o válido
+- [x] contagem (creates, deletes, parciais, indefinidos) confere
+- [x] Gate quick passa (31 testes no pareamento); sensor: 9/9 defeitos injetados pegos (LIFO, `abertura ≤`, teto da folga, aberta no intervalo, parcial mais próxima, ordem real, protocolo, parcial reaproveitada, validação de IP)
 
 **Tests**: unit | **Gate**: quick
 **Commit**: `feat(coletor): add pure lifo pairing planner`
@@ -295,6 +295,12 @@ T13 → T17
 **Depends on**: T2, T4
 **Reuses**: engine do T2, tipos do `Plano` (T4)
 **Requirement**: BASE-06, BASE-07, BASE-08
+
+**Cuidados vindos da T4** (o pareamento devolve estes casos; a gravação e a busca precisam tratá-los):
+
+- `bloco_tamanho` pode ser `NULL` na chave: `abertas_por_chaves` e `parciais_recentes` comparam com `IS NOT DISTINCT FROM`, não com `=`.
+- Indefinida sem bloco tem `bloco_inicio` `NULL`, e `int4range(NULL, NULL)` é infinito: o filtro de porta da busca precisa de `bloco_inicio IS NOT NULL` junto do `bloco @> porta`.
+- Indefinida grava só a `abertura` (fechamento vazio, como no design), então `periodo` vai até o infinito: a busca precisa tratá-la como instante (`status = 'indefinida' AND abertura` dentro do trecho), senão ela aparece em toda janela posterior.
 
 **Done when**:
 
