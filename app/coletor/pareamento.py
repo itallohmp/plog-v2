@@ -173,6 +173,36 @@ def _nova(evento: Dict[str, Any], indice: int, status: str, chave: Optional[Chav
     )
 
 
+@dataclass
+class ChavesDoArquivo:
+    """O que o ciclo precisa ler do banco antes de planejar um arquivo."""
+
+    de_deletes: set = field(default_factory=set)
+    de_creates: set = field(default_factory=set)
+    primeiro_create: Optional[datetime] = None
+
+
+def chaves_do_arquivo(eventos: List[Dict[str, Any]]) -> ChavesDoArquivo:
+    """Chaves dos deletes (para buscar as abertas) e dos creates (para as
+    parciais vizinhas), com o horario do create mais antigo."""
+    resultado = ChavesDoArquivo()
+    for evento in eventos:
+        classe = classificar_evento(evento)
+        if classe not in ("create", "delete"):
+            continue
+        chave = _chave_valida(evento)
+        ts = timestamp_evento(evento)
+        if chave is None or ts is None:
+            continue
+        if classe == "delete":
+            resultado.de_deletes.add(chave)
+        else:
+            resultado.de_creates.add(chave)
+            if resultado.primeiro_create is None or ts < resultado.primeiro_create:
+                resultado.primeiro_create = ts
+    return resultado
+
+
 def planejar(
     eventos: List[Dict[str, Any]],
     abertas: Optional[Mapping[ChaveSessao, Iterable[SessaoAberta]]] = None,

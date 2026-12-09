@@ -319,7 +319,7 @@ T13 → T17
 
 ---
 
-### T9: Ciclo e CLI `coletar`
+### T9: Ciclo e CLI `coletar` ✅ (2026-12-09)
 
 **What**: Orquestração do ciclo (`python -m app.coletor coletar`).
 **Where**: `app/coletor/ciclo.py`, `app/coletor/__main__.py`, `tests/integracao/test_coletor_ciclo.py`
@@ -329,15 +329,15 @@ T13 → T17
 
 **Done when** (fonte local + PostgreSQL, um teste por item):
 
-- [ ] Carga inicial: três dias de arquivos de exemplo processados em ordem; sessão aberta no dia 1 e fechada no dia 3 vira uma fechada
-- [ ] Rodar duas vezes não muda nenhuma linha
-- [ ] Arquivo ilegível no meio: os anteriores ficam, ele e os seguintes não; tentativa registrada
-- [ ] Na 3ª falha vira `falhou` e o ciclo seguinte processa os seguintes
-- [ ] Fonte fora do ar: nada gravado, nenhuma tentativa contada
-- [ ] Segundo coletor com a trava ocupada sai 0 sem processar
-- [ ] `--max-arquivos` limita a execução
-- [ ] Log por arquivo com eventos, creates, deletes, parciais, indefinidos e duração
-- [ ] Gate full passa
+- [x] Carga inicial: três dias de arquivos de exemplo processados em ordem; sessão aberta no dia 1 e fechada no dia 3 vira uma fechada
+- [x] Rodar duas vezes não muda nenhuma linha
+- [x] Arquivo ilegível no meio: os anteriores ficam, ele e os seguintes não; tentativa registrada
+- [x] Na 3ª falha vira `falhou` e o ciclo seguinte processa os seguintes
+- [x] Fonte fora do ar: nada gravado, nenhuma tentativa contada
+- [x] Segundo coletor com a trava ocupada sai 0 sem processar
+- [x] `--max-arquivos` limita a execução
+- [x] Log por arquivo com eventos, creates, deletes, parciais, indefinidos e duração
+- [x] Gate full passa (17 testes do ciclo, incluindo o caso real da T0 entre dois arquivos e a linha de comando); sensor: 5/5 defeitos pegos. Achado de desenho: o ciclo busca as abertas também das chaves com parcial vizinha, não só dos deletes (senão uma aberta antiga da chave não impediria completar a parcial errada)
 
 **Tests**: integration | **Gate**: full
 **Commit**: `feat(coletor): add collection cycle and cli`
