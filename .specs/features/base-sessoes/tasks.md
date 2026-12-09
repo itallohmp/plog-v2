@@ -394,7 +394,7 @@ T13 → T17
 
 ---
 
-### T12: Serviço da busca na base
+### T12: Serviço da busca na base ✅ (2026-12-09)
 
 **What**: `BaseSessoesService` (`buscar_flows`, `detectar_anomalias`, `serie_ip`) e os campos novos da resposta.
 **Where**: `app/services/base_service.py`, `app/schemas/flow.py` (`base_atualizada_ate`, `aviso`), `tests/test_base_service.py`
@@ -404,14 +404,14 @@ T13 → T17
 
 **Done when** (repositório simulado):
 
-- [ ] Linha do banco vira `FlowSession` com abertura, fechamento, duração, bloco e estado
-- [ ] Janela toda fora da cobertura → `FlowNotFoundError`
-- [ ] Janela passando de `base_atualizada_ate` → `aviso` preenchido; dentro → `aviso` vazio
-- [ ] Abertas com `verificado_ate = base_atualizada_ate`
-- [ ] Ranking do dashboard com piso, limiar e top 10 como hoje
-- [ ] Série do modal com o mesmo formato e o pico batendo com o ranking
-- [ ] Nenhuma chamada ao `FlowRepository`
-- [ ] Gate quick + este arquivo passam
+- [x] Linha do banco vira `FlowSession` com abertura, fechamento, duração, bloco e estado
+- [x] Janela toda fora da cobertura → `FlowNotFoundError`
+- [x] Janela passando de `base_atualizada_ate` → `aviso` preenchido; dentro → `aviso` vazio
+- [x] Abertas com `verificado_ate = base_atualizada_ate`
+- [x] Ranking do dashboard com piso, limiar e top 10 como hoje
+- [x] Série do modal com o mesmo formato e o pico batendo com o ranking
+- [x] Nenhuma chamada ao `FlowRepository`
+- [x] Gate quick + este arquivo passam (21 testes; sensor: 9/9 defeitos pegos). O 404 vale também para o ranking e a série; a indefinida sai sem fechamento (AD-008); `evento`, portas e destino ficam vazios (a base não guarda o evento cru e a tela não os usa)
 
 **Tests**: unit | **Gate**: quick
 **Commit**: `feat(busca): add database-backed flow service`

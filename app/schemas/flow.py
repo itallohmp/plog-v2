@@ -225,6 +225,10 @@ class FlowResponse(BaseModel):
     resumo: Optional[FlowResumo] = None
     # Ranking compacto de IPs com muitos blocos ativos, para o dashboard.
     anomalias: Optional["AnomaliaResponse"] = None
+    # Busca na base (PLOG_BUSCA_FONTE=base): ate onde a base esta processada e,
+    # quando a janela passa desse ponto, o aviso de periodo ainda nao processado.
+    base_atualizada_ate: Optional[str] = None
+    aviso: Optional[str] = None
 
 
 class AnomaliaProtocolo(BaseModel):
