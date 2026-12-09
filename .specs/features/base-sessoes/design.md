@@ -282,7 +282,7 @@ meses (estimativa, a medir após 1 semana de carga).
 
 | Concern | Location | Impact | Mitigation |
 | ------- | -------- | ------ | ---------- |
-| ~~Nome e rotação dos arquivos não confirmados~~ | servidor de flows | — | **Resolvido na T0** (`nfcapd-arquivos.md`): `nfcapd.AAAAMMDDhhmm`, 5 min, carimbo = início, horas `00`–`23` |
+| ~~Nome e rotação dos arquivos não confirmados~~ | servidor de flows | — | **Resolvido na T0** (`arquivos-nfcapd.md`): `nfcapd.AAAAMMDDhhmm`, 5 min, carimbo = início, horas `00`–`23` |
 | Arquivos vizinhos se cruzam ~1 s (o arquivo segue a chegada, não o `t_event`) | coletor | `delete` processado antes do seu `create` → aberta fantasma para sempre | Regra da parcial vizinha (AC14) com `PLOG_COLETOR_FOLGA_S`; teste dedicado na T4 e no ciclo (T9) |
 | Conexão SSH frequente ao servidor de flows: o coletor conecta a cada 2 min | `flow_repository.py`; `.env` de produção | Conexão automática e recorrente entre os servidores | Revisar a configuração SSH do coletor em produção antes de ligar o timer; passo a passo no README (T16) |
 | ~~Fuso dos horários~~ | `nat_session.py:93` | — | **Resolvido na T0**: `t_event` sem fuso, servidores em `America/Sao_Paulo`; mantém-se um teste com horário com offset para o caso de o nfdump mudar |

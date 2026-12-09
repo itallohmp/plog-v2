@@ -46,7 +46,7 @@ consultar essa base.
 | Tela | Mesmos filtros; entram as sessões **ativas em algum momento da janela** | Responde o ofício sem mudar o uso da tela | y |
 | Histórico | Sessões fechadas ficam 12 meses (`PLOG_RETENCAO_MESES=12`); abertas nunca são apagadas | Marco Civil, art. 13: registros de conexão por 1 ano | y |
 | Carga inicial = coletor normal | Não há rotina separada: o coletor processa **todo arquivo ainda não processado**, em ordem cronológica. Com o banco vazio, isso já é a carga inicial | Um caminho só, testado uma vez | y |
-| Unidade de processamento | O arquivo `nfcapd` fechado (`nfcapd.AAAAMMDDhhmm`, 5 min, carimbo = início do intervalo); qualquer outro nome é ignorado | **Confirmado na T0** (`nfcapd-arquivos.md`) | y |
+| Unidade de processamento | O arquivo `nfcapd` fechado (`nfcapd.AAAAMMDDhhmm`, 5 min, carimbo = início do intervalo); qualquer outro nome é ignorado | **Confirmado na T0** (`arquivos-nfcapd.md`) | y |
 | Ordem dos arquivos | Do mais antigo ao mais novo, pelo carimbo do nome; um arquivo só é processado depois de todos os anteriores | O pareamento LIFO depende da ordem real dos eventos | y |
 | Arquivo que falha sempre (corrompido) | Após 3 tentativas em ciclos diferentes, fica marcado `falhou` com o erro e o coletor segue para o próximo | Um arquivo podre não pode parar a base para sempre; a falha fica visível no status | y |
 | Evento sem chave, sem horário legível ou não classificável | Grava sessão `indefinida` (sem chave), como a tela faz hoje | Nada some; volume desprezível (em produção todo evento tem `nat_event`) | y |

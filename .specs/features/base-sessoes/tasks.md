@@ -117,7 +117,7 @@ T13 → T17
 ### T0: Confirmar arquivos nfcapd e formato do horário no servidor de flows ✅ (2026-12-09)
 
 **What**: Registrar, com saída real, o nome e a rotação dos arquivos `nfcapd`, o nome do arquivo em gravação e o formato de `t_event`.
-**Where**: `.specs/features/base-sessoes/nfcapd-arquivos.md`
+**Where**: `.specs/features/base-sessoes/arquivos-nfcapd.md`
 **Depends on**: None
 **Reuses**: método de `sessoes-nat/nfdump-filtro.md`
 **Requirement**: BASE-01, BASE-12

@@ -23,7 +23,7 @@ Memória do projeto para desenvolvimento spec-driven. Duas seções:
 ## Handoff
 
 **Feature:** base-sessoes
-**Fase:** Execute. T0 feita (`nfcapd-arquivos.md`): nomes, rotação de 5 min, carimbo = início, horas `00`–`23`, `t_event` sem fuso em −03. Achado: arquivos vizinhos se cruzam ~1 s → regra da parcial vizinha (Coletor AC14, folga 60 s).
+**Fase:** Execute. T0 feita (`arquivos-nfcapd.md`): nomes, rotação de 5 min, carimbo = início, horas `00`–`23`, `t_event` sem fuso em −03. Achado: arquivos vizinhos se cruzam ~1 s → regra da parcial vizinha (Coletor AC14, folga 60 s).
 **Concluído:** diagnóstico (o lookahead/lookbehind de 3 dias não alcança alocações de até 6 meses), quatro decisões de desenho (PostgreSQL, coletor no servidor do PLog, carga inicial completa, mesma tela com regra de sobreposição) e AD-007.
 **Próximo passo:** T1. Antes: venv do Poetry com dependências e um `postgres:16` local para os testes `postgres`.
 **Blockers / dívidas conhecidas:** `tests/test_api.py` com 7 falhas 401; divergência de URL `db.py` × `alembic.ini`; PostgreSQL ainda não instalado no servidor.
