@@ -246,7 +246,7 @@ T13 → T17
 
 ---
 
-### T6: Funções puras de concorrência [P]
+### T6: Funções puras de concorrência [P] ✅ (2026-12-09)
 
 **What**: Extrair pico, curva e reamostragem do `FlowService` para funções puras.
 **Where**: `app/services/concorrencia.py`, `app/services/flow_service.py` (delega), `tests/unit/test_concorrencia.py`
@@ -256,10 +256,10 @@ T13 → T17
 
 **Done when**:
 
-- [ ] `pico(intervalos)`, `curva(intervalos_com_proto, ...)`, `reamostrar(pontos, alvo)` com o mesmo resultado de hoje
-- [ ] Fechar antes de abrir no empate; abertos sem fechamento estendidos
-- [ ] `tests/test_anomalias.py` segue verde sem alteração
-- [ ] Gate quick passa
+- [x] `pico(intervalos)`, `curva(intervalos_com_proto, ...)`, `reamostrar(pontos, alvo)` com o mesmo resultado de hoje
+- [x] Fechar antes de abrir no empate; abertos sem fechamento estendidos (`fim=None` no lugar do sentinela `datetime.max`); `pico` conferido contra força bruta em 200 sorteios
+- [x] `tests/test_anomalias.py` segue verde sem alteração
+- [x] Gate quick passa
 
 **Tests**: unit | **Gate**: quick
 **Commit**: `refactor(services): extract concurrency helpers`

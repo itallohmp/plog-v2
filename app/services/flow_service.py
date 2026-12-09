@@ -1,6 +1,5 @@
 from collections import defaultdict
 from datetime import date, datetime, timedelta
-from itertools import groupby
 from math import ceil
 from typing import Any, Dict, List
 
@@ -15,6 +14,7 @@ from app.parsers.nat_session import (
     timestamp_evento,
 )
 from app.parsers.campos_sessao import protocolo_preferido
+from app.services.concorrencia import MAX_PONTOS_SERIE, curva, pico, reamostrar
 from app.parsers.pcap_parser import normalize_pcap_event, pcap_event_matches
 from app.repositories.flow_repository import (
     FlowNotFoundError,
@@ -39,7 +39,7 @@ _ANOMALIA_DASHBOARD_TOP = 10
 
 # Teto de pontos na serie do modal de picos; acima disso reamostra preservando
 # os maximos (mantem os picos visiveis sem SVG gigante).
-_SERIE_MAX_PONTOS = 2000
+_SERIE_MAX_PONTOS = MAX_PONTOS_SERIE
 
 
 def _protocolo_display(sessao: Sessao) -> str:
@@ -207,23 +207,8 @@ class FlowService:
 
     @staticmethod
     def _pico_concorrencia(intervalos: List) -> int:
-        """Maximo de intervalos [inicio, fim] sobrepostos ao mesmo tempo.
-
-        Varredura: +1 em cada abertura, -1 em cada fechamento. No mesmo instante
-        o fechamento (-1) vem antes da abertura (+1), entao um bloco que abre
-        exatamente quando outro fecha nao conta como sobreposto (conservador).
-        """
-        eventos = []
-        for inicio, fim in intervalos:
-            eventos.append((inicio, 1))
-            eventos.append((fim, -1))
-        eventos.sort(key=lambda e: (e[0], e[1]))
-        atual = pico = 0
-        for _, delta in eventos:
-            atual += delta
-            if atual > pico:
-                pico = atual
-        return pico
+        """Maximo de blocos sobrepostos ao mesmo tempo (ver concorrencia.pico)."""
+        return pico(intervalos)
 
     @classmethod
     def _agregar_anomalias(cls, sessoes: List[Sessao], limiar: int) -> List[AnomaliaIP]:
@@ -257,14 +242,10 @@ class FlowService:
             if sessao.status == "aberta":
                 grupo["abertas"][proto] += 1
             if sessao.abertura is not None:
-                # Bloco aberto nunca fecha na janela: estende ate um sentinela
-                # com a mesma consciencia de fuso da abertura (evita comparar
-                # naive com aware na ordenacao).
-                fim = sessao.fechamento or datetime.max.replace(
-                    tzinfo=sessao.abertura.tzinfo
-                )
-                grupo["intervalos"][proto].append((sessao.abertura, fim))
-                grupo["intervalos_total"].append((sessao.abertura, fim))
+                # Bloco aberto (fechamento None) fica ativo ate o fim da janela.
+                intervalo = (sessao.abertura, sessao.fechamento)
+                grupo["intervalos"][proto].append(intervalo)
+                grupo["intervalos_total"].append(intervalo)
 
         itens: List[AnomaliaIP] = []
         for origem, grupo in dados.items():
@@ -310,107 +291,27 @@ class FlowService:
         )
 
     @staticmethod
-    def _reamostrar_serie(
-        pontos: List[SeriePonto], alvo: int
-    ) -> List[SeriePonto]:
-        """Reduz a serie para ~alvo pontos preservando os picos.
-
-        Divide em baldes contiguos e mantem, de cada balde, o ponto de maior
-        total (o pico local). O primeiro e o ultimo ponto sao sempre mantidos
-        para o dominio do eixo nao encolher. A serie ja e monotonica em `t`.
-        """
-        n = len(pontos)
-        if n <= alvo:
-            return pontos
-        tamanho = ceil(n / alvo)
-        resultado = [
-            max(pontos[i : i + tamanho], key=lambda p: p.total)
-            for i in range(0, n, tamanho)
-        ]
-        if resultado[0].t != pontos[0].t:
-            resultado.insert(0, pontos[0])
-        if resultado[-1].t != pontos[-1].t:
-            resultado.append(pontos[-1])
-        return resultado
+    def _reamostrar_serie(pontos: List[SeriePonto], alvo: int) -> List[SeriePonto]:
+        """Reduz a serie preservando os picos (ver concorrencia.reamostrar)."""
+        return reamostrar(pontos, alvo)
 
     @classmethod
-    def _serie_concorrencia(
-        cls, sessoes: List[Sessao], ip: str
-    ) -> Dict[str, Any]:
+    def _serie_concorrencia(cls, sessoes: List[Sessao], ip: str) -> Dict[str, Any]:
         """Curva de concorrencia de blocos do IP `ip` ao longo da janela.
-
-        Constroi a funcao degrau (+1 na abertura, -1 no fechamento de cada
-        bloco) e emite um ponto por instante em que a contagem muda, com o total
-        e a quebra por protocolo. O maximo da curva coincide, por construcao, com
-        o `total_pico` do ranking.
 
         So conta sessoes cujo `origem` e o proprio IP: o filtro da consulta casa
         o IP tambem em NAT/destino/roteador, entao aqui refinamos para os blocos
         alocados a partir dele (mesma regra do ranking, que agrupa por origem).
+        Bloco aberto so tem a borda de subida (ver concorrencia.curva).
         """
-        eventos: List = []  # (instante, delta, proto) por borda de bloco
+        intervalos = []
         for sessao in sessoes:
             if sessao.status == "indefinida" or sessao.abertura is None:
                 continue
-            base = normalize_pcap_event(sessao.ancora)
-            if base.get("origem") != ip:
+            if normalize_pcap_event(sessao.ancora).get("origem") != ip:
                 continue
-            proto = _protocolo_display(sessao)
-            eventos.append((sessao.abertura, 1, proto))
-            # Bloco aberto (sem fechamento na janela) so tem a borda de subida:
-            # a curva permanece elevada ate a direita do grafico.
-            if sessao.fechamento is not None:
-                eventos.append((sessao.fechamento, -1, proto))
-
-        if not eventos:
-            return {
-                "pontos": [],
-                "inicio": None,
-                "fim": None,
-                "pico": (0, None),
-                "truncada": False,
-            }
-
-        # -1 antes de +1 no mesmo instante: um bloco que abre exatamente quando
-        # outro fecha nao conta como sobreposto (mesma convencao do pico).
-        eventos.sort(key=lambda e: (e[0], e[1]))
-
-        contagem = {"TCP": 0, "UDP": 0, "ICMP": 0}
-        total = 0
-        pico_total = 0
-        pico_instante = None
-        pontos: List[SeriePonto] = []
-
-        for instante, grupo in groupby(eventos, key=lambda e: e[0]):
-            for _, delta, proto in grupo:
-                total += delta
-                if proto in contagem:
-                    contagem[proto] += delta
-            iso = instante.isoformat()
-            pontos.append(
-                SeriePonto(
-                    t=iso,
-                    total=total,
-                    tcp=contagem["TCP"],
-                    udp=contagem["UDP"],
-                    icmp=contagem["ICMP"],
-                )
-            )
-            if total > pico_total:
-                pico_total = total
-                pico_instante = iso
-
-        truncada = len(pontos) > _SERIE_MAX_PONTOS
-        if truncada:
-            pontos = cls._reamostrar_serie(pontos, _SERIE_MAX_PONTOS)
-
-        return {
-            "pontos": pontos,
-            "inicio": pontos[0].t,
-            "fim": pontos[-1].t,
-            "pico": (pico_total, pico_instante),
-            "truncada": truncada,
-        }
+            intervalos.append((sessao.abertura, sessao.fechamento, _protocolo_display(sessao)))
+        return curva(intervalos, _SERIE_MAX_PONTOS)
 
     def serie_ip(self, query: FlowQuery, ip: str) -> SerieResponse:
         """Serie temporal de blocos alocados por um IP local (modal do ranking).
