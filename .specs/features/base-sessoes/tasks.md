@@ -157,7 +157,7 @@ T13 → T17
 
 ---
 
-### T2: Engine, migrações e fixture do PostgreSQL
+### T2: Engine, migrações e fixture do PostgreSQL ✅ (2026-12-09)
 
 **What**: Engine das sessões, ambiente alembic próprio e migração inicial (extensão, 3 tabelas, colunas geradas, 5 índices), mais a fixture de teste.
 **Where**: `app/database/sessoes.py`, `alembic_sessoes.ini`, `alembic_sessoes/env.py`, `alembic_sessoes/versions/0001_base_sessoes.py`, `pytest.ini` (marcador `postgres`), `tests/integracao/conftest.py`, `tests/integracao/test_migracoes.py`
@@ -167,11 +167,11 @@ T13 → T17
 
 **Done when**:
 
-- [ ] `alembic -c alembic_sessoes.ini upgrade head` cria `arquivos`, `coletor_ciclos`, `sessoes`, índices e `btree_gist`; `downgrade base` remove
-- [ ] `periodo` e `bloco` calculados como no design; sessão de 0 s (`abertura = fechamento`) se sobrepõe a uma janela que contém o instante
-- [ ] `CHECK` recusa `abertura > fechamento`
-- [ ] Fixture `banco_sessoes` aplica a migração uma vez e faz `TRUNCATE` entre testes; pula sem `PLOG_TEST_SESSOES_DATABASE_URL`
-- [ ] Gate full passa com o banco de teste
+- [x] `alembic -c alembic_sessoes.ini upgrade head` cria `arquivos`, `coletor_ciclos`, `sessoes`, índices e `btree_gist`; `downgrade base` remove
+- [x] `periodo` e `bloco` calculados como no design; sessão de 0 s (`abertura = fechamento`) se sobrepõe a uma janela que contém o instante
+- [x] Linha com `abertura > fechamento` é recusada (o PostgreSQL calcula `periodo` antes do `CHECK` e recusa com `DataError`; o `CHECK` fica como segunda barreira)
+- [x] Fixture `banco_sessoes` aplica a migração uma vez e faz `TRUNCATE` entre testes; pula sem `PLOG_TEST_SESSOES_DATABASE_URL`
+- [x] Gate full passa com o banco de teste: 162 passam (153 + 9), 7 falhas antigas de `test_api.py`; sem a URL os 9 são pulados
 
 **Tests**: integration | **Gate**: full
 **Commit**: `feat(db): add postgres schema for nat sessions`
