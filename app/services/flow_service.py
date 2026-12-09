@@ -14,6 +14,7 @@ from app.parsers.nat_session import (
     formatar_duracao,
     timestamp_evento,
 )
+from app.parsers.campos_sessao import protocolo_preferido
 from app.parsers.pcap_parser import normalize_pcap_event, pcap_event_matches
 from app.repositories.flow_repository import (
     FlowNotFoundError,
@@ -33,8 +34,6 @@ from app.schemas.flow import (
     SerieResponse,
 )
 
-_PROTOCOLOS_NOMEADOS = {"ICMP", "TCP", "UDP"}
-
 # Quantos IPs anomalos acompanham a resposta da consulta (secao do dashboard).
 _ANOMALIA_DASHBOARD_TOP = 10
 
@@ -44,26 +43,9 @@ _SERIE_MAX_PONTOS = 2000
 
 
 def _protocolo_display(sessao: Sessao) -> str:
-    """Protocolo exibido da sessao, mesma regra usada na tabela."""
-    base = normalize_pcap_event(sessao.ancora)["protocolo"]
-    return _protocolo_da_sessao(sessao, base)
-
-
-def _protocolo_da_sessao(sessao: Sessao, base_protocolo: str) -> str:
-    """Prefere um protocolo nomeado entre create e delete.
-
-    Em alocacao de bloco o create pode vir com proto 0/ausente; se o delete
-    tiver um protocolo valido, usa o dele.
-    """
-    if base_protocolo in _PROTOCOLOS_NOMEADOS:
-        return base_protocolo
-    for evento in (sessao.evento_create, sessao.evento_delete):
-        if evento is None:
-            continue
-        candidato = normalize_pcap_event(evento)["protocolo"]
-        if candidato in _PROTOCOLOS_NOMEADOS:
-            return candidato
-    return base_protocolo
+    """Protocolo exibido da sessao: o da ancora, ou o nomeado entre create e
+    delete quando o da ancora nao e TCP/UDP/ICMP (proto 0 na alocacao)."""
+    return protocolo_preferido(sessao.ancora, sessao.evento_create, sessao.evento_delete)
 
 
 def _montar_sessao(sessao: Sessao) -> FlowSession:
@@ -75,7 +57,7 @@ def _montar_sessao(sessao: Sessao) -> FlowSession:
     return FlowSession(
         data=base["data"],
         evento=base["evento"],
-        protocolo=_protocolo_da_sessao(sessao, base["protocolo"]),
+        protocolo=_protocolo_display(sessao),
         origem=base["origem"],
         nat=base["nat"],
         porta_origem=base["porta_origem"],

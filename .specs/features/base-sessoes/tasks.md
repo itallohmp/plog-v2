@@ -178,7 +178,7 @@ T13 → T17
 
 ---
 
-### T3: Funções puras dos campos da sessão [P]
+### T3: Funções puras dos campos da sessão [P] ✅ (2026-12-09)
 
 **What**: Extrair a regra do protocolo preferido e os limites do bloco para funções puras, usadas pelo `FlowService` sem mudar comportamento.
 **Where**: `app/parsers/campos_sessao.py`, `app/services/flow_service.py` (usa), `tests/unit/test_campos_sessao.py`
@@ -188,9 +188,9 @@ T13 → T17
 
 **Done when**:
 
-- [ ] `protocolo_preferido(*eventos) -> str` e `limites_bloco(evento) -> (inicio, fim)` (fim = início quando ausente ou menor)
-- [ ] `FlowService` delega para elas; testes existentes de protocolo seguem verdes
-- [ ] Gate quick passa
+- [x] `protocolo_preferido(*eventos) -> str` e `limites_bloco(evento) -> (inicio, fim)` (fim = início quando ausente ou menor)
+- [x] `FlowService` delega para elas; testes existentes de protocolo seguem verdes
+- [x] Gate quick passa (72 em `tests/unit`); `preferir_protocolo(*nomes)` acrescentada para o coletor comparar o protocolo gravado com o do evento; teste da delegação fecha o gap "protocolo do par" da sessoes-nat
 
 **Tests**: unit | **Gate**: quick
 **Commit**: `refactor(parsers): extract session field helpers`
